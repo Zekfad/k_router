@@ -26,6 +26,7 @@ class KRouteInformationParser extends RouteInformationParser<LocationStack> {
   });
 
   static const _kDebugValidateCache = false;
+  static const _kDebugDecoding = false;
   static const _kDebugEncoding = false;
 
   /// Maps discriminator integer to location codec.
@@ -40,6 +41,11 @@ class KRouteInformationParser extends RouteInformationParser<LocationStack> {
         // or browser navigation
         if (!kReleaseMode) {
           Timeline.startSync('AppRouteInformationParser#decodeStack');
+        }
+        if (kDebugMode && _kDebugDecoding) {
+          debugPrint('Parse: ${routeInformation.uri}: ${
+            const JsonEncoder.withIndent('  ').convert(map)
+          }');
         }
         // preserve global id (used for item reuse in browser)
         if (map['g'] case final int globalId) {

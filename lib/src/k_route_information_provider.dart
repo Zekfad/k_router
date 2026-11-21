@@ -30,26 +30,39 @@ class KRouteInformationProvider extends PlatformRouteInformationProvider {
     if (routeInformation.state == null) {
       // deep link handling
       if (deepLinkHandler case final handler?) {
-        return super.didPushRouteInformation(
-          RouteInformation(
-            uri: routeInformation.uri,
-            state: switch (handler(routeInformation.uri)) {
-              DeepLinkIgnore() =>
-                delegate.currentConfiguration,
-              DeepLinkPush(:final location) =>
-                delegate.currentConfiguration..leafActiveItem.stack.pushLocation(location)
-                  .$2.catchError(LocationStack.popErrorHandler).ignore(),
-              DeepLinkPushToRoot(:final location) =>
-                delegate.currentConfiguration..pushLocation(location)
-                  .$2.catchError(LocationStack.popErrorHandler).ignore(),
-              DeepLinkReplaceStack(:final location) =>
-                LocationStack.initial(location),
-            },
-          ),
-        );
+        // wait for initialization and state restoration before processing deep link
+        if (!delegate.isInitialized) {
+          return delegate.initializer.then((_) => super.didPushRouteInformation(
+            _handleDeepLinkUri(delegate, handler, routeInformation.uri)
+          ));
+        } else {
+          return super.didPushRouteInformation(
+            _handleDeepLinkUri(delegate, handler, routeInformation.uri)
+          );
+        }
       }
       return SynchronousFuture(false);
     }
     return super.didPushRouteInformation(routeInformation);
   }
+
+  RouteInformation _handleDeepLinkUri(
+    KRouterDelegate delegate,
+    DeepLinkHandler handler,
+    Uri uri,
+  ) => RouteInformation(
+    uri: uri,
+    state: switch (handler(uri)) {
+      DeepLinkIgnore() =>
+        delegate.currentConfiguration,
+      DeepLinkPush(:final location) =>
+        delegate.currentConfiguration..leafActiveItem.stack.pushLocation(location)
+          .$2.catchError(LocationStack.popErrorHandler).ignore(),
+      DeepLinkPushToRoot(:final location) =>
+        delegate.currentConfiguration..pushLocation(location)
+          .$2.catchError(LocationStack.popErrorHandler).ignore(),
+      DeepLinkReplaceStack(:final location) =>
+        LocationStack.initial(location),
+    },
+  );
 }

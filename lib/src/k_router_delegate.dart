@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,7 +13,7 @@ import 'location_stack_item.dart';
 
 /// Signature for callback that is executed next frame after router is
 /// initialized. [isRestored] shows whether app was restored or cold started.
-typedef OnDidInitialize = void Function(GlobalKey<NavigatorState> navigatorKey, bool isRestored);
+typedef OnDidInitialize = FutureOr<void> Function(GlobalKey<NavigatorState> navigatorKey, bool isRestored);
 
 /// K Router delegate manages [KNavigator] and processes updates from
 /// route provider.
@@ -35,6 +37,15 @@ class KRouterDelegate extends RouterDelegate<LocationStack> with ChangeNotifier,
   final OnDidInitialize? onDidInitialize;
   /// Builder for replacement [Page] for when location builder fails.
   final LocationErrorPageBuilder? errorBuilder;
+
+  final Completer<void> _init = Completer();
+
+  /// Future that completes as soon as router is considered initialized.
+  /// If [onDidInitialize] is provided this future waits for it to finish first.
+  Future<void> get initializer => _init.future;
+
+  /// Whether this router is currently initialized or not.
+  bool get isInitialized => _init.isCompleted;
 
   @override
   LocationStack currentConfiguration;
@@ -65,9 +76,21 @@ class KRouterDelegate extends RouterDelegate<LocationStack> with ChangeNotifier,
   void _onDidInitialize(bool isRestored) {
     if (onDidInitialize case final callback?) {
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => callback(navigatorKey, isRestored),
+        (_) async {
+          try {
+            await callback(navigatorKey, isRestored);
+          } finally {
+            if (!_init.isCompleted) {
+              _init.complete();
+            }
+          }
+        },
         debugLabel: 'KRouterDelegate#_onDidInitialize'
       );
+    } else {
+      if (!_init.isCompleted) {
+        _init.complete();
+      }
     }
   }
 

@@ -54,32 +54,19 @@ class KRouterConfig extends RouterConfig<LocationStack> {
       locationCodecs: locationCodecs,
     );
     final initialUri = WidgetsFlutterBinding.ensureInitialized().platformDispatcher.defaultRouteName;
-    final LocationStack currentConfiguration;
-    if (initialUri == '/' || onDeepLink == null) {
-      currentConfiguration = delegate.currentConfiguration;
-    } else {
-      // handle initial deep link
-      currentConfiguration = switch (onDeepLink(Uri.parse(initialUri))) {
-        DeepLinkIgnore() =>
-          delegate.currentConfiguration,
-        DeepLinkPush(:final location) =>
-          delegate.currentConfiguration..leafActiveItem.stack.pushLocation(location)
-            .$2.catchError(LocationStack.popErrorHandler).ignore(),
-        DeepLinkPushToRoot(:final location) =>
-          delegate.currentConfiguration..pushLocation(location)
-            .$2.catchError(LocationStack.popErrorHandler).ignore(),
-        DeepLinkReplaceStack(:final location) =>
-          LocationStack.initial(location),
-      };
-    }
     final provider = KRouteInformationProvider(
       initialRouteInformation: RouteInformation(
-        uri: currentConfiguration.leafActiveItem.location.uri,
-        state: currentConfiguration,
+        uri: delegate.currentConfiguration.leafActiveItem.location.uri,
+        state: delegate.currentConfiguration,
       ),
       deepLinkHandler: onDeepLink,
       delegate: delegate,
     );
+    if (initialUri != '/' && onDeepLink != null) {
+      provider.didPushRouteInformation(RouteInformation(
+        uri: Uri.parse(initialUri),
+      )).ignore();
+    }
     return KRouterConfig._(
       routeInformationProvider: provider,
       routeInformationParser: parser,
