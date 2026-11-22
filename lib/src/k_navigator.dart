@@ -116,8 +116,7 @@ class KNavigator extends InheritedWidget {
     LocationStack.getLocationResult(locationId);
 
   /// Checks if navigator can pop current location.
-  bool canPop() =>
-    navigatorKey.currentState!.canPop();
+  bool canPop() => navigatorKey.currentState!.canPop();
 
   /// Tries to pop current location of this navigator from the navigation stack.
   Future<bool> maybePop<T extends Object>([ T? result, ]) {
@@ -135,7 +134,7 @@ class KNavigator extends InheritedWidget {
     return navigatorKey.currentState!.pop(result);
   }
 
-  /// Tries to remove [location] from it's navigator.
+  /// Attempts to remove [location] from it's navigator.
   ///
   /// It's considered an error to attempt removing unmounted location.
   ///
@@ -145,6 +144,27 @@ class KNavigator extends InheritedWidget {
     final item = LocationStackItem.locationCache[location];
     assert(item != null, 'Unmounted location.');
     return item?.remove(result) ?? false;
+  }
+
+  /// Attempts to bring to top [location] and all of it's parents.
+  ///
+  /// It's considered an error to attempt removing unmounted location.
+  ///
+  /// Returns whether location was brought to top.
+  static bool maybeBringToTopLocation<T>(Location<T> location) {
+    var item = LocationStackItem.locationCache[location];
+    assert(item != null, 'Unmounted location.');
+    if (item == null) {
+      return false;
+    }
+    while (item != null) {
+      final LocationStackItem(:stack, :index) = item;
+      if (!stack.selectChild(index)) {
+        return false;
+      }
+      item = stack.parentItem;
+    }
+    return true;
   }
 
   static void _checkPopType(Location<Object?>? location, Object? result) {
@@ -897,5 +917,33 @@ class _GroupFocusListenerState extends State<_GroupFocusListener> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(DiagnosticsProperty('focusNode', focusNode));
+  }
+}
+
+/// Navigation related utility methods for [CurrentLocation].
+extension KNavigatorCurrentLocation on CurrentLocation {
+  /// Bring this location top.
+  ///
+  /// Throws [StateError] if this location is removed from navigation stack.
+  ///
+  /// Check if [BuildContext] used to obtain [CurrentLocation] is mounted to
+  /// prevent errors.
+  void bringToTop() {
+    if (!KNavigator.maybeBringToTopLocation(location)) {
+      throw StateError('Invalid state: cannot bring to top unmounted location');
+    }
+  }
+
+  /// Bring this location top.
+  ///
+  /// Throws [StateError] if this location is already removed from the
+  /// navigation stack.
+  ///
+  /// Check if [BuildContext] used to obtain [CurrentLocation] is mounted to
+  /// prevent errors.
+  void remove<T>([ T? result ]) {
+    if (!KNavigator.maybeRemoveLocation(location, result)) {
+      throw StateError('Invalid state: cannot remove unmounted location');
+    }
   }
 }
