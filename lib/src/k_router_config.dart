@@ -37,6 +37,9 @@ class KRouterConfig extends RouterConfig<LocationStack> {
   /// [onDidInitialize] is a callback that allows you to run logic after router
   /// initialization and tells you whether app was restored or cold started.
   ///
+  /// [restorationDataValidator] is a validator that allows you to reject
+  /// restoration data before it's parsed.
+  ///
   /// [errorBuilder] is a builder for a replacement widget in case location's
   /// page is built with an error.
   factory KRouterConfig({
@@ -44,6 +47,7 @@ class KRouterConfig extends RouterConfig<LocationStack> {
     required LocationCodecMap locationCodecs,
     DeepLinkHandler? onDeepLink,
     OnDidInitialize? onDidInitialize,
+    RestorationDataValidator? restorationDataValidator,
     LocationErrorPageBuilder? errorBuilder,
   }) {
     final delegate = KRouterDelegate(
@@ -52,17 +56,19 @@ class KRouterConfig extends RouterConfig<LocationStack> {
       errorBuilder: errorBuilder,
     );
     final parser = KRouteInformationParser(
+      delegate: delegate,
       locationCodecs: locationCodecs,
+      restorationDataValidator: restorationDataValidator,
     );
-    final initialUri = WidgetsFlutterBinding.ensureInitialized().platformDispatcher.defaultRouteName;
     final provider = KRouteInformationProvider(
+      delegate: delegate,
       initialRouteInformation: RouteInformation(
         uri: delegate.currentConfiguration.leafActiveItem.location.uri,
         state: delegate.currentConfiguration,
       ),
       deepLinkHandler: onDeepLink,
-      delegate: delegate,
     );
+    final initialUri = WidgetsFlutterBinding.ensureInitialized().platformDispatcher.defaultRouteName;
     if (initialUri != '/' && onDeepLink != null) {
       provider.didPushRouteInformation(RouteInformation(
         uri: Uri.parse(initialUri),

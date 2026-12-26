@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:developer';
@@ -7,6 +8,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import 'k_router_delegate.dart';
 import 'location.dart';
 import 'location_codec.dart';
 import 'location_stack.dart';
@@ -15,6 +17,10 @@ import 'location_stack_items_list.dart';
 import 'unknown_location.dart';
 
 
+/// Signature for validator that can cancel restoration or browser's
+/// back/forward.
+typedef RestorationDataValidator = FutureOr<bool> Function(RouteInformation routeInformation);
+
 /// K Router information parser.
 /// Turns router state into serializable format and parses it back.
 /// Used as part of state restoration, browser navigation and deep linking.
@@ -22,15 +28,23 @@ class KRouteInformationParser extends RouteInformationParser<LocationStack> {
   /// @nodoc
   @internal
   const KRouteInformationParser({
+    required this.delegate,
     required this.locationCodecs,
+    required this.restorationDataValidator,
   });
 
   static const _kDebugValidateCache = false;
   static const _kDebugDecoding = false;
   static const _kDebugEncoding = false;
 
+  /// K Router delegate.
+  final KRouterDelegate delegate;
+
   /// Maps discriminator integer to location codec.
   final LocationCodecMap locationCodecs;
+
+  /// Validator that can reject restoration or browser navigation data.
+  final RestorationDataValidator? restorationDataValidator;
 
   @override
   Future<LocationStack> parseRouteInformation(RouteInformation routeInformation) {
@@ -39,23 +53,20 @@ class KRouteInformationParser extends RouteInformationParser<LocationStack> {
       case final Map<Object?, Object?> map:
         // Recreate configuration from primitive state on restoration/initial start
         // or browser navigation
-        if (!kReleaseMode) {
-          Timeline.startSync('AppRouteInformationParser#decodeStack');
-        }
+
         if (kDebugMode && _kDebugDecoding) {
           debugPrint('Parse: ${routeInformation.uri}: ${
             const JsonEncoder.withIndent('  ').convert(map)
           }');
         }
-        // preserve global id (used for item reuse in browser)
-        if (map['g'] case final int globalId) {
-          LocationStackItem.globalId = math.max(LocationStackItem.globalId, globalId);
-        }
-        final decodedStack = _decodeStack(map);
-        if (!kReleaseMode) {
-          Timeline.finishSync();
-        }
-        return SynchronousFuture(decodedStack);
+
+        return switch (restorationDataValidator?.call(routeInformation)) {
+          false => SynchronousFuture(delegate.currentConfiguration),
+          true || null => SynchronousFuture(_decodeMap(map)),
+          final Future<bool> future => future.then(
+            (value) => value ? _decodeMap(map) : delegate.currentConfiguration,
+          ),
+        };
       case final LocationStack preParsedConfiguration:
         return SynchronousFuture(preParsedConfiguration);
       case null:
@@ -65,6 +76,21 @@ class KRouteInformationParser extends RouteInformationParser<LocationStack> {
       default:
         throw FormatException('Invalid route information', routeInformation);
     }
+  }
+
+  LocationStack _decodeMap(Map<Object?, Object?> map) {
+    if (!kReleaseMode) {
+      Timeline.startSync('AppRouteInformationParser#decodeStack');
+    }
+    // preserve global id (used for item reuse in browser)
+    if (map['g'] case final int globalId) {
+      LocationStackItem.globalId = math.max(LocationStackItem.globalId, globalId);
+    }
+    final decodedStack = _decodeStack(map);
+    if (!kReleaseMode) {
+      Timeline.finishSync();
+    }
+    return decodedStack;
   }
 
   @override

@@ -41,9 +41,9 @@ class KNavigator extends InheritedWidget {
         stack: stack,
         navigatorKey: navigatorKey,
         restorationScopeId: restorationScopeId,
+        requestFocus: requestFocus,
         errorBuilder: errorBuilder,
         root: root,
-        requestFocus: requestFocus,
       ),
     );
 
@@ -63,9 +63,9 @@ class KNavigator extends InheritedWidget {
     stack: stack,
     navigatorKey: navigatorKey,
     restorationScopeId: restorationScopeId,
+    requestFocus: requestFocus,
     errorBuilder: errorBuilder,
     root: root,
-    requestFocus: requestFocus,
   );
 
   /// Raw navigator key.

@@ -13,6 +13,8 @@ import 'location_stack_item.dart';
 
 /// Signature for callback that is executed next frame after router is
 /// initialized. [isRestored] shows whether app was restored or cold started.
+///
+/// Note that [isRestored] will be true even if restoration data was rejected.
 typedef OnDidInitialize = FutureOr<void> Function(GlobalKey<NavigatorState> navigatorKey, bool isRestored);
 
 /// K Router delegate manages [KNavigator] and processes updates from
