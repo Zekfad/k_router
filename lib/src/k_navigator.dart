@@ -27,6 +27,7 @@ class KNavigator extends InheritedWidget {
     required LocationStack stack,
     required this.navigatorKey,
     required String restorationScopeId,
+    required bool requestFocus,
     required LocationErrorPageBuilder? errorBuilder,
     super.key,
     bool root = false,
@@ -42,6 +43,7 @@ class KNavigator extends InheritedWidget {
         restorationScopeId: restorationScopeId,
         errorBuilder: errorBuilder,
         root: root,
+        requestFocus: requestFocus,
       ),
     );
 
@@ -51,6 +53,7 @@ class KNavigator extends InheritedWidget {
     required LocationStack stack,
     required GlobalKey<NavigatorState> navigatorKey,
     required String restorationScopeId,
+    required bool requestFocus,
     required LocationErrorPageBuilder? errorBuilder,
     Key? key,
     bool root = false,
@@ -60,8 +63,9 @@ class KNavigator extends InheritedWidget {
     stack: stack,
     navigatorKey: navigatorKey,
     restorationScopeId: restorationScopeId,
-    root: root,
     errorBuilder: errorBuilder,
+    root: root,
+    requestFocus: requestFocus,
   );
 
   /// Raw navigator key.
@@ -495,6 +499,7 @@ class _KNavigator extends StatefulWidget {
     required this.restorationScopeId,
     required this.errorBuilder,
     required this.root,
+    required this.requestFocus,
     super.key,
   });
 
@@ -504,6 +509,7 @@ class _KNavigator extends StatefulWidget {
   final String restorationScopeId;
   final LocationErrorPageBuilder? errorBuilder;
   final bool root;
+  final bool requestFocus;
 
   @override
   State<_KNavigator> createState() => _KNavigatorState();
@@ -517,7 +523,8 @@ class _KNavigator extends StatefulWidget {
       ..add(DiagnosticsProperty('delegate', delegate))
       ..add(DiagnosticsProperty('stack', stack))
       ..add(DiagnosticsProperty('errorBuilder', errorBuilder))
-      ..add(FlagProperty('root', value: root, ifTrue: 'root', ifFalse: 'nested'));
+      ..add(FlagProperty('root', value: root, ifTrue: 'root', ifFalse: 'nested'))
+      ..add(FlagProperty('requestFocus', value: requestFocus, ifTrue: 'autofocus on new route', ifFalse: 'no autofocus on new route'));
   }
 }
 
@@ -609,7 +616,7 @@ class _KNavigatorState extends State<_KNavigator> {
     }
   }
 
-  Page<Object?> _buildPage(BuildContext context, int index, LocationStackItem item) {
+  Page<Object?> _buildPage(BuildContext context, int index, bool isActive, LocationStackItem item) {
     try {
       return item.page ??= switch (item.location) {
         final ShellLocation<Object?> shell => shell.buildPage(
@@ -629,6 +636,7 @@ class _KNavigatorState extends State<_KNavigator> {
                 navigatorKey: item.shellNavigatorKey
                   ??= GlobalKey(debugLabel: 'shell nested navigator ${widget.restorationScopeId}/$index'),
                 restorationScopeId: '${widget.restorationScopeId}/$index',
+                requestFocus: isActive,
                 errorBuilder: widget.errorBuilder,
               ),
             ),
@@ -674,6 +682,7 @@ class _KNavigatorState extends State<_KNavigator> {
                                   ??= GlobalKey(debugLabel: 'multi nested navigator ${widget.restorationScopeId}/$index/$childIndex'),
                                 restorationScopeId: '${widget.restorationScopeId}/$index/$childIndex',
                                 errorBuilder: widget.errorBuilder,
+                                requestFocus: childItem == item.children.activeItem
                               ),
                             ),
                           ),
@@ -741,8 +750,9 @@ class _KNavigatorState extends State<_KNavigator> {
           pages = [];
           late Page<Object?> activePage;
           for (final (index, item) in widget.stack.items.indexed) {
-            final page = _buildPage(context, index, item);
-            if (item == active) {
+            final isActive = item == active;
+            final page = _buildPage(context, index, isActive, item);
+            if (isActive) {
               activePage = page;
             } else {
               pages.add(page);
@@ -752,12 +762,13 @@ class _KNavigatorState extends State<_KNavigator> {
         } else {
           pages = <Page<Object?>>[
             for (final (index, item) in widget.stack.items.indexed)
-              _buildPage(context, index, item)
+              _buildPage(context, index, true, item)
           ];
         }
         return Navigator(
           key: widget.navigatorKey,
           restorationScopeId: widget.restorationScopeId,
+          requestFocus: widget.requestFocus,
           pages: pages,
           onDidRemovePage: _didRemovePage,
           observers: _observers,

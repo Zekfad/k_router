@@ -146,12 +146,14 @@ class KRouterDelegate extends RouterDelegate<LocationStack> with ChangeNotifier,
 
   @override
   Widget build(BuildContext context) => kNavigatorFactory(
-    root: true,
+    key: const Key('k_navigator_root'),
     delegate: this,
     stack: currentConfiguration,
-    restorationScopeId: 'router_root',
     navigatorKey: navigatorKey,
+    restorationScopeId: 'router_root',
     errorBuilder: errorBuilder,
+    root: true,
+    requestFocus: true,
   );
 
   /// Trigger update:

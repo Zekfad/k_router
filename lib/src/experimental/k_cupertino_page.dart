@@ -332,7 +332,7 @@ class _RenderListenerWithHitTestUnderScrollView extends RenderPointerListener {
     super.onPointerPanZoomEnd,
     super.onPointerSignal,
     super.behavior,
-    super.child,
+    // super.child,
   });
 
   TextDirection textDirection;

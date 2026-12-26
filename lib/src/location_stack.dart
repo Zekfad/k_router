@@ -228,8 +228,8 @@ final class LocationStack extends ChangeNotifier {
   /// * item's children stack is disposed
   /// * if [notify] is true listeners are notified
   void didRemoveItem(LocationStackItem item, {
-    bool notify = true,
     FutureOr<Object?>? result,
+    bool notify = true,
   }) {
     cachedItems.remove(item.id);
     _cachedActiveItemIndex = null;
